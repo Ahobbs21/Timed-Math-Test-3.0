@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timed Math Test</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Timed Math Test</h1>
+    <div id="difficulty">Difficulty: <span id="level" class="easy">Easy 🟢</span></div>
+    <div id="question-box">
+      <div id="question">Loading...</div>
+      <input type="number" id="answer" placeholder="Your answer" />
+      <button id="submit">Submit</button>
+    </div>
+    <div id="timer">Time left: <span id="time">15</span>s</div>
+    <div id="score">Score: 0</div>
+    <div id="result"></div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f4f8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.container {
+  background: white;
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.1);
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+}
+
+#question {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+#answer {
+  padding: 0.5rem;
+  font-size: 1rem;
+  width: 80%;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+#timer, #score {
+  margin-top: 1rem;
+  font-weight: bold;
+}
+
+#result {
+  margin-top: 1.5rem;
+  font-size: 1.2rem;
+}
+
+#difficulty {
+  margin: 1rem 0;
+  font-weight: bold;
+}
+
+.easy {
+  color: green;
+}
+
+.medium {
+  color: orange;
+}
+
+.hard {
+  color: red;
+}
+const questionEl = document.getElementById("question");
+const answerEl = document.getElementById("answer");
+const submitBtn = document.getElementById("submit");
+const timerEl = document.getElementById("time");
+const scoreEl = document.getElementById("score");
+const resultEl = document.getElementById("result");
+const levelEl = document.getElementById("level");
+
+let time = 15;
+let timer;
+let score = 0;
+let currentAnswer;
+let totalQuestions = 0;
+let correctAnswers = 0;
+
+const operations = ["add", "multiply", "percent"];
+
+function getRandomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateQuestion() {
+  const op = operations[getRandomInt(0, 2)];
+  let a, b;
+
+  let level;
+  if (score < 5) {
+    level = 'easy';
+  } else if (score < 10) {
+    level = 'medium';
+  } else {
+    level = 'hard';
+  }
+
+  levelEl.textContent = `${level.charAt(0).toUpperCase() + level.slice(1)} ${level === 'easy' ? '🟢' : level === 'medium' ? '🟡' : '🔴'}`;
+  levelEl.className = level;
+
+  if (op === "add") {
+    if (level === 'easy') {
+      a = getRandomInt(10, 50);
+      b = getRandomInt(10, 50);
+    } else if (level === 'medium') {
+      a = getRandomInt(30, 100);
+      b = getRandomInt(30, 100);
+    } else {
+      a = getRandomInt(50, 200);
+      b = getRandomInt(50, 200);
+    }
+    questionEl.textContent = `${a} + ${b}`;
+    currentAnswer = a + b;
+
+  } else if (op === "multiply") {
+    if (level === 'easy') {
+      a = getRandomInt(2, 8);
+      b = getRandomInt(2, 8);
+    } else if (level === 'medium') {
+      a = getRandomInt(5, 15);
+      b = getRandomInt(5, 15);
+    } else {
+      a = getRandomInt(10, 25);
+      b = getRandomInt(10, 25);
+    }
+    questionEl.textContent = `${a} × ${b}`;
+    currentAnswer = a * b;
+
+  } else {
+    if (level === 'easy') {
+      a = getRandomInt(10, 100);
+      b = getRandomInt(1, 20);
+    } else if (level === 'medium') {
+      a = getRandomInt(50, 200);
+      b = getRandomInt(5, 30);
+    } else {
+      a = getRandomInt(100, 500);
+      b = getRandomInt(10, 50);
+    }
+    questionEl.textContent = `What is ${b}% of ${a}?`;
+    currentAnswer = parseFloat(((b / 100) * a).toFixed(2));
+  }
+}
+
+function startTimer() {
+  clearInterval(timer);
+  time = 15;
+  timerEl.textContent = time;
+  timer = setInterval(() => {
+    time--;
+    timerEl.textContent = time;
+    if (time === 0) {
+      clearInterval(timer);
+      nextQuestion(false);
+    }
+  }, 1000);
+}
+
+function nextQuestion(correct) {
+  totalQuestions++;
+  if (correct) {
+    score++;
+    correctAnswers++;
+  }
+
+  scoreEl.textContent = `Score: ${score}`;
+  answerEl.value = "";
+
+  if (totalQuestions === 10) {
+    endGame();
+  } else {
+    generateQuestion();
+    startTimer();
+  }
+}
+
+function endGame() {
+  clearInterval(timer);
+  questionEl.textContent = "";
+  document.getElementById("question-box").style.display = "none";
+  document.getElementById("timer").style.display = "none";
+
+  const accuracy = ((correctAnswers / totalQuestions) * 100).toFixed(1);
+  resultEl.innerHTML = `
+    <h2>Test Complete!</h2>
+    <p>You scored ${score} out of ${totalQuestions}</p>
+    <p>Accuracy: ${accuracy}%</p>
+  `;
+}
+
+submitBtn.addEventListener("click", () => {
+  const userAnswer = parseFloat(answerEl.value);
+  const isCorrect = Math.abs(userAnswer - currentAnswer) < 0.01;
+  nextQuestion(isCorrect);
+});
+
+generateQuestion();
+startTimer();
